@@ -21,9 +21,9 @@ constexpr UINT JOB_DONE_MESSAGE = WM_APP + 2;
 constexpr UINT STARTUP_CHECK_MESSAGE = WM_APP + 3;
 constexpr UINT_PTR RECHECK_TIMER = 1;
 
-std::vector<Game> g_games;
+std::vector<Game> g_games{};
 bool g_palatino = false;
-std::thread g_job;
+std::thread g_job{};
 
 void AppendLog(HWND dialog, const std::wstring& line) {
     HWND log = GetDlgItem(dialog, IDC_LOG);

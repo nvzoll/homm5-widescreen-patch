@@ -59,12 +59,12 @@ constexpr std::array<std::array<uint8_t, 5>, 2> FADE_CALLS_ORIGINAL = {{
 
 constexpr VfsFactorySite VFS_FACTORY = {0x6ED274, {0xE8, 0x47, 0x06, 0x30, 0x00}, 0x9ED8C0, false, 0x9EE3D0, "dataa1"};
 
-const BOOL* g_windowed;
-const HWND* g_mainHwnd;
-float* g_screenW;
-float* g_screenH;
-float* g_virtualW;
-float* g_virtualH;
+const BOOL* g_windowed = nullptr;
+const HWND* g_mainHwnd = nullptr;
+float* g_screenW = nullptr;
+float* g_screenH = nullptr;
+float* g_virtualW = nullptr;
+float* g_virtualH = nullptr;
 
 // HoF creates a frameless popup even in windowed mode; give it a caption and grow it so the
 // client area keeps the backbuffer size.

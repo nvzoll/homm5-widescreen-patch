@@ -33,11 +33,11 @@ constexpr std::array<std::array<uint8_t, 5>, 2> FADE_CALLS_ORIGINAL = {{
 
 constexpr VfsFactorySite VFS_FACTORY = {0x6C510C, {0xE8, 0x1F, 0x1A, 0x34, 0x00}, 0xA06B30, true, 0xA07680, "datals"};
 
-float* g_virtualW;
-float* g_virtualH;
-const float* g_designW;
-const float* g_designH;
-uintptr_t g_logStream;
+float* g_virtualW = nullptr;
+float* g_virtualH = nullptr;
+const float* g_designW = nullptr;
+const float* g_designH = nullptr;
+uintptr_t g_logStream = 0;
 
 void __cdecl SetVirtualScreen(int width, int height) {
     const VirtualScreen screen = ToeVirtualScreen(width, height, *g_designW, *g_designH);

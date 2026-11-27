@@ -19,10 +19,10 @@ struct GameString {
 
 using MountPattern = void(__thiscall*)(void* vfs, const GameString* pattern, int priority);
 
-char g_path[MAX_PATH * 2];
-GameString g_pattern;
-MountPattern g_mountPattern;
-uintptr_t g_factory;
+char g_path[MAX_PATH * 2]{};
+GameString g_pattern{};
+MountPattern g_mountPattern = nullptr;
+uintptr_t g_factory = 0;
 
 void __stdcall MountOwnPak(void* vfs) {
     if (vfs) {

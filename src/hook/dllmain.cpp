@@ -73,9 +73,9 @@ void Install(HMODULE self) {
 
 using InittermEFn = int(__cdecl*)(void*, void*);
 
-HMODULE g_self;
-void** g_deferredSlot;
-InittermEFn g_deferredOriginal;
+HMODULE g_self = nullptr;
+void** g_deferredSlot = nullptr;
+InittermEFn g_deferredOriginal = nullptr;
 
 void SetImportSlot(void** slot, void* target) {
     DWORD oldProtect{};
