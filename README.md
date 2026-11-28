@@ -105,3 +105,15 @@ See [docs/README.md](docs/README.md) for technical details.
 Built with Opus 5.5.
 
 This mod was made possible by [REA: Reverse Engineer Anything](https://github.com/morluto/rea) skill set.
+
+## Links and Alternative Mods
+
+- [This mod on Nexus Mods](https://www.nexusmods.com/heroesofmightandmagicv/mods/116)
+
+- [This mod on Steam Guides](https://steamcommunity.com/sharedfiles/filedetails/?id=3847309554)
+
+- [Heroes 5 Font Generator by Novik](https://heroes5.fandom.com/wiki/Modify_text_fonts)
+
+- [Readable fonts mod for Heroes of Might and Magic 5](http://dragon2k6.atspace.com/)
+
+- [16:9 fix by H4ZE](https://steamcommunity.com/sharedfiles/filedetails/?id=3844597712)
