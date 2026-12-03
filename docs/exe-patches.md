@@ -66,6 +66,12 @@ HoF needs more - its UI layer does not have the virtual-screen and screen-alignm
 - Memory operands that read the DB position are retargeted to the window's laid-out position fields.
 - Other widgets that may render from DB positions too (untested): `CTownMinimap`, 3D portraits, the RMG minimap.
 
+### 6. Spellbook
+
+- `NUI::CSpellBook` is a 3D model drawn over the whole screen. Its camera takes the projection aspect from the virtual-size getter with a fixed horizontal FOV. Vanilla HoF never writes those globals, so they held 1024x768. Once our setter writes the wide virtual size, the same horizontal FOV spans the wider screen and the book grows by `virtual_w / 1024`.
+- The camera's one call to the "perspective from size" function is redirected to DLL code that widens the FOV's half-angle tangent by `virtual_w / 1024`, then calls the original. On wide screens the book keeps its 4:3 height and covers the centered 1024x768 box. At 4:3 and narrower the FOV is unchanged. Base 1.6 and ToE solve this differently (FOV from the real screen aspect, see `FUN_009660d0` in ToE). Their narrow-screen branch zooms out instead of keeping the book on the design box.
+- The hit test checks a spell part in two steps. First a 3D pick finds the part. Then the cursor must also lie inside a rect hard-coded in 1024x768 design coordinates. The cursor now comes in virtual coordinates, so the pick succeeded and the rect test failed. The two cursor loads of the rect test are redirected to stubs that subtract the centered design box's origin `((virtual_w - 1024) / 2, (virtual_h - 768) / 2)`. Base 1.6 and ToE dropped the rect test. HoF keeps it, so only the icon itself stays clickable, as in vanilla.
+
 ### Own pak and fade
 
 - Own pak: HoF's VFS factory takes register arguments only; folder `dataa1`.

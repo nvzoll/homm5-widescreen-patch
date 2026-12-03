@@ -22,4 +22,4 @@
 
 - Every generated artifact (layout paks, font paks) was first produced by a reference script and then reproduced byte for byte by the C++ patcher, comparing name, bytes and DOS date.
 - Every exe hook first exists as a disk patch of a copy of the exe. The DLL then must produce the same live state (virtual size, cursor values, root-screen positions) before in-game testing.
-- In-game checks: 4:3 and 16:9 (1080p, 1440p, 4K), windowed and fullscreen, main menu, adventure HUD, minimap clicks, town screen, combat, loading screen, HoF Iron Throne dialog, cutscenes. Always use a new game.
+- In-game checks: 4:3 and 16:9 (1080p, 1440p, 4K), windowed and fullscreen, main menu, adventure HUD, minimap clicks, town screen, spellbook (adventure and combat: size, spell clicks), combat, loading screen, HoF Iron Throne dialog, cutscenes. Always use a new game.

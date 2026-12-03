@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 namespace {
@@ -39,6 +40,17 @@ constexpr std::array<uint8_t, 37> SCREEN_SIZE_SETTER_ORIGINAL = {
 constexpr std::array<size_t, 2> SCREEN_SIZE_SETTER_ABS = {13, 30};
 constexpr uintptr_t SCREEN_W = 0x10D4E2C, SCREEN_H = 0x10D4E30;
 constexpr uintptr_t VIRTUAL_W = 0x10D4E24, VIRTUAL_H = 0x10D4E28;
+constexpr float DESIGN_WIDTH = 1024.0f, DESIGN_HEIGHT = 768.0f;
+
+constexpr uintptr_t SPELLBOOK_PERSPECTIVE_CALL = 0x7F108C;
+constexpr std::array<uint8_t, 5> SPELLBOOK_PERSPECTIVE_CALL_ORIGINAL = {0xE8, 0x0F, 0xEF, 0x20, 0x00};
+constexpr uintptr_t PERSPECTIVE_FROM_SIZE = 0x9FFFA0;
+constexpr float RADIANS_PER_DEGREE = 3.14159265f / 180.0f;
+
+constexpr uintptr_t SPELL_RECT_CURSOR_X = 0x7F1B4F;
+constexpr std::array<uint8_t, 6> SPELL_RECT_CURSOR_X_ORIGINAL = {0xF3, 0x0F, 0x10, 0x09, 0x03, 0xF7};
+constexpr uintptr_t SPELL_RECT_CURSOR_Y = 0x7F1B74;
+constexpr std::array<uint8_t, 5> SPELL_RECT_CURSOR_Y_ORIGINAL = {0xF3, 0x0F, 0x10, 0x49, 0x04};
 
 constexpr uintptr_t ROOT_RECT_SITE = 0xE7F6B2;
 constexpr std::array<uint8_t, 32> ROOT_RECT_ORIGINAL = {
@@ -65,6 +77,11 @@ float* g_screenW = nullptr;
 float* g_screenH = nullptr;
 float* g_virtualW = nullptr;
 float* g_virtualH = nullptr;
+float g_designOriginX = 0.0f;
+float g_designOriginY = 0.0f;
+
+using PerspectiveFromSize = void(__thiscall*)(void* camera, const float* size, float fovDegrees, float zNear, float zFar, const float* offset);
+PerspectiveFromSize g_perspectiveFromSize = nullptr;
 
 // HoF creates a frameless popup even in windowed mode; give it a caption and grow it so the
 // client area keeps the backbuffer size.
@@ -106,9 +123,34 @@ void __stdcall SetScreenSize(int width, int height) {
         return;
     }
 
-    const VirtualScreen screen = ToeVirtualScreen(width, height, 1024.0f, 768.0f);
+    const VirtualScreen screen = ToeVirtualScreen(width, height, DESIGN_WIDTH, DESIGN_HEIGHT);
     *g_virtualW = screen.width;
     *g_virtualH = screen.height;
+    g_designOriginX = (screen.width - DESIGN_WIDTH) * 0.5f;
+    g_designOriginY = (screen.height - DESIGN_HEIGHT) * 0.5f;
+}
+
+void __fastcall SpellBookPerspective(void* camera, void*, const float* size, float fovDegrees, float zNear, float zFar, const float* offset) {
+    const float widening = size[0] > 0.0f ? size[0] / DESIGN_WIDTH : 1.0f;
+    const float halfWidth = std::tan(fovDegrees * 0.5f * RADIANS_PER_DEGREE) * widening;
+    g_perspectiveFromSize(camera, size, 2.0f * std::atan(halfWidth) / RADIANS_PER_DEGREE, zNear, zFar, offset);
+}
+
+__declspec(naked) void SpellRectCursorXStub() {
+    __asm {
+        add esi, edi
+        movss xmm1, dword ptr [ecx]
+        subss xmm1, dword ptr [g_designOriginX]
+        ret
+    }
+}
+
+__declspec(naked) void SpellRectCursorYStub() {
+    __asm {
+        movss xmm1, dword ptr [ecx + 4]
+        subss xmm1, dword ptr [g_designOriginY]
+        ret
+    }
 }
 
 void PlaceAxis(float virtualSize, float designSize, int align, float& low, float& high) {
@@ -134,8 +176,8 @@ void __cdecl PlaceRootRect(const uint8_t* window, float* rect) {
     const uint8_t* db = *reinterpret_cast<const uint8_t* const*>(window + SCREEN_DB_OFFSET);
     const int horAlign = db ? *reinterpret_cast<const int*>(db + HOR_ALIGN_OFFSET) : 0;
     const int verAlign = db ? *reinterpret_cast<const int*>(db + VER_ALIGN_OFFSET) : 0;
-    PlaceAxis(*g_virtualW, 1024.0f, horAlign, rect[0], rect[2]);
-    PlaceAxis(*g_virtualH, 768.0f, verAlign, rect[1], rect[3]);
+    PlaceAxis(*g_virtualW, DESIGN_WIDTH, horAlign, rect[0], rect[2]);
+    PlaceAxis(*g_virtualH, DESIGN_HEIGHT, verAlign, rect[1], rect[3]);
 }
 
 // In: edi = window, rect {left, top, right, bottom} at the site's esp+0xc. The next instruction
@@ -178,6 +220,7 @@ bool InstallHof21(const Image& image, const Options& options, std::string& log) 
     g_screenH = image.At<float>(SCREEN_H);
     g_virtualW = image.At<float>(VIRTUAL_W);
     g_virtualH = image.At<float>(VIRTUAL_H);
+    g_perspectiveFromSize = reinterpret_cast<PerspectiveFromSize>(image.At<void>(PERSPECTIVE_FROM_SIZE));
 
     const bool frame = image.Matches(SET_WINDOW_POS_CALL, SET_WINDOW_POS_CALL_ORIGINAL, INDIRECT_CALL_ABS);
     if (frame) {
@@ -199,12 +242,18 @@ bool InstallHof21(const Image& image, const Options& options, std::string& log) 
     const bool pak = InstallOwnPak(image, VFS_FACTORY, log);
     const bool widescreen = pak && image.Matches(SCREEN_SIZE_SETTER, SCREEN_SIZE_SETTER_ORIGINAL, SCREEN_SIZE_SETTER_ABS) &&
                             image.MatchesAll(WIDESCREEN_EDITS) && image.Matches(ROOT_RECT_SITE, ROOT_RECT_ORIGINAL) &&
-                            image.MatchesAll(MINIMAP_EDITS);
+                            image.MatchesAll(MINIMAP_EDITS) && image.Matches(SPELLBOOK_PERSPECTIVE_CALL, SPELLBOOK_PERSPECTIVE_CALL_ORIGINAL) &&
+                            image.Matches(SPELL_RECT_CURSOR_X, SPELL_RECT_CURSOR_X_ORIGINAL) &&
+                            image.Matches(SPELL_RECT_CURSOR_Y, SPELL_RECT_CURSOR_Y_ORIGINAL);
     if (widescreen) {
         image.WriteJump(SCREEN_SIZE_SETTER, reinterpret_cast<const void*>(&SetScreenSize));
         image.ApplyAll(WIDESCREEN_EDITS);
         image.WriteCall(ROOT_RECT_SITE, reinterpret_cast<const void*>(&PlaceRootRectStub), ROOT_RECT_ORIGINAL.size());
         image.ApplyAll(MINIMAP_EDITS);
+        image.WriteCall(SPELLBOOK_PERSPECTIVE_CALL, reinterpret_cast<const void*>(&SpellBookPerspective),
+                        SPELLBOOK_PERSPECTIVE_CALL_ORIGINAL.size());
+        image.WriteCall(SPELL_RECT_CURSOR_X, reinterpret_cast<const void*>(&SpellRectCursorXStub), SPELL_RECT_CURSOR_X_ORIGINAL.size());
+        image.WriteCall(SPELL_RECT_CURSOR_Y, reinterpret_cast<const void*>(&SpellRectCursorYStub), SPELL_RECT_CURSOR_Y_ORIGINAL.size());
     }
 
     if (pak) {
