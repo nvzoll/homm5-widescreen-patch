@@ -62,6 +62,9 @@ constexpr GUID FORTRESS_TOWN_ARENA = {0x55B3B1FC, 0xCD97, 0x45A6, {0xAB, 0x46, 0
 constexpr GUID HOF_MAIN_MENU_ARENA = {0x18951991, 0x419F, 0x4F86, {0x92, 0x89, 0x65, 0xD8, 0xCF, 0x9C, 0x32, 0x6E}};
 constexpr std::array<GUID, 3> ARENAS_WITHOUT_WIDENING = {MAGIC_GUILD_ARENA, FORTRESS_TOWN_ARENA, HOF_MAIN_MENU_ARENA};
 
+constexpr uintptr_t PUZZLE_MAP_CAMERA_SITE = 0x7ADBB2;
+constexpr std::array<uint8_t, 6> PUZZLE_MAP_CAMERA_SITE_ORIGINAL = {0xF3, 0x0F, 0x7E, 0x44, 0x24, 0x14};
+
 constexpr uintptr_t ROOT_RECT_SITE = 0xE7F6B2;
 constexpr std::array<uint8_t, 32> ROOT_RECT_ORIGINAL = {
     0xC7, 0x44, 0x24, 0x0C, 0x00, 0x00, 0x00, 0x00,  // left = 0
@@ -163,6 +166,22 @@ void __stdcall WidenTownCameraFov(void* arenaHolder, float* fovDegrees) {
                                   [&uid](const GUID& arenaUid) { return IsEqualGUID(uid, arenaUid) != 0; });
     if (!kept) {
         *fovDegrees = WidenedFov(*fovDegrees);
+    }
+}
+
+void __stdcall WidenPuzzleMapDistanceLikeBase16(float* distance) {
+    *distance = WidenedFov(*distance);
+}
+
+__declspec(naked) void PuzzleMapCameraStub() {
+    __asm {
+        push eax
+        lea eax, [esp + 0x28]
+        push eax
+        call WidenPuzzleMapDistanceLikeBase16
+        pop eax
+        movq xmm0, qword ptr [esp + 0x18]
+        ret
     }
 }
 
@@ -288,7 +307,8 @@ bool InstallHof21(const Image& image, const Options& options, std::string& log) 
                             image.MatchesAll(MINIMAP_EDITS) && image.Matches(SPELLBOOK_PERSPECTIVE_CALL, SPELLBOOK_PERSPECTIVE_CALL_ORIGINAL) &&
                             image.Matches(SPELL_RECT_CURSOR_X, SPELL_RECT_CURSOR_X_ORIGINAL) &&
                             image.Matches(SPELL_RECT_CURSOR_Y, SPELL_RECT_CURSOR_Y_ORIGINAL) &&
-                            image.Matches(TOWN_CAMERA_PARAMS_SITE, TOWN_CAMERA_PARAMS_SITE_ORIGINAL);
+                            image.Matches(TOWN_CAMERA_PARAMS_SITE, TOWN_CAMERA_PARAMS_SITE_ORIGINAL) &&
+                            image.Matches(PUZZLE_MAP_CAMERA_SITE, PUZZLE_MAP_CAMERA_SITE_ORIGINAL);
     if (widescreen) {
         image.WriteJump(SCREEN_SIZE_SETTER, reinterpret_cast<const void*>(&SetScreenSize));
         image.ApplyAll(WIDESCREEN_EDITS);
@@ -300,6 +320,8 @@ bool InstallHof21(const Image& image, const Options& options, std::string& log) 
         image.WriteCall(SPELL_RECT_CURSOR_Y, reinterpret_cast<const void*>(&SpellRectCursorYStub), SPELL_RECT_CURSOR_Y_ORIGINAL.size());
         image.WriteCall(TOWN_CAMERA_PARAMS_SITE, reinterpret_cast<const void*>(&TownCameraParamsStub),
                         TOWN_CAMERA_PARAMS_SITE_ORIGINAL.size());
+        image.WriteCall(PUZZLE_MAP_CAMERA_SITE, reinterpret_cast<const void*>(&PuzzleMapCameraStub),
+                        PUZZLE_MAP_CAMERA_SITE_ORIGINAL.size());
     }
 
     if (pak) {

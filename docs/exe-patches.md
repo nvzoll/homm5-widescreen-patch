@@ -72,6 +72,18 @@ HoF needs more - its UI layer does not have the virtual-screen and screen-alignm
 - The camera's one call to the "perspective from size" function is redirected to DLL code that widens the FOV's half-angle tangent by `virtual_w / 1024`, then calls the original. On wide screens the book keeps its 4:3 height and covers the centered 1024x768 box. At 4:3 and narrower the FOV is unchanged. Base 1.6 and ToE solve this differently (FOV from the real screen aspect, see `FUN_009660d0` in ToE). Their narrow-screen branch zooms out instead of keeping the book on the design box.
 - The hit test checks a spell part in two steps. First a 3D pick finds the part. Then the cursor must also lie inside a rect hard-coded in 1024x768 design coordinates. The cursor now comes in virtual coordinates, so the pick succeeded and the rect test failed. The two cursor loads of the rect test are redirected to stubs that subtract the centered design box's origin `((virtual_w - 1024) / 2, (virtual_h - 768) / 2)`. Base 1.6 and ToE dropped the rect test. HoF keeps it, so only the icon itself stays clickable, as in vanilla.
 
+### 7. Town camera
+
+- 3D scenes in UI screens take the projection aspect from the virtual size and treat the camera FOV as horizontal. On wide screens they keep the 4:3 width and lose height.
+- ToE's `CTownCameraConfigurator` widens the FOV it loads from the screen's arena (`SArenaDesc`) unless the arena's ToE-only `WidenPictureIfPossible` is false (Magic Guild, Fortress town). HoF has the configurator without this step.
+- The DLL widens the loaded FOV just before the configurator hands it to the camera, using the spellbook rule. Arenas are matched by `uid`: `ARENAS_WITHOUT_WIDENING` = ToE's two exceptions plus HoF's own main-menu scene.
+- Adventure map and combat are not widened, as in ToE.
+
+### 8. Puzzle map
+
+- The puzzle map (`IPuzzleMapViewer` of `NUI::CAdventureScreen`) sets a fixed camera. Base 1.6 and ToE pass its distance through their FOV-widening function, so the camera pulls back on wide screens (slightly less than exact 4:3 framing). HoF passes the distance unchanged.
+- The DLL applies the same widening to the distance, so HoF matches base 1.6.
+
 ### Own pak and fade
 
 - Own pak: HoF's VFS factory takes register arguments only; folder `dataa1`.
