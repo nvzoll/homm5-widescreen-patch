@@ -13,12 +13,15 @@
 namespace {
 
 constexpr std::array KNOWN_BUILDS = {
-    KnownBuild{GameId::Base, L"GOG", L"1.6", "820786b0f85c62ca96a1a5b18d03d60185047ae8dab09ef6f0b299e3abcfba7c"},
-    KnownBuild{GameId::HammersOfFate, L"GOG", L"2.1", "c15cc3c68a5bd1f3111d7d2fda7ef7607dbe96d1aedadaf463b50cbe41b40730"},
-    KnownBuild{GameId::TribesOfTheEast, L"GOG", L"3.1", "3eb6fce81071f48631360202d81d41c67b09d8b1807105b1f22c402e15d16268"},
-    KnownBuild{GameId::Base, L"Steam", L"1.6", "40c15cd4efcb1e2225c8d95039cdba096f739c1503023a1aefd9ada7359043aa"},
-    KnownBuild{GameId::HammersOfFate, L"Steam", L"2.1", "57f9bb7cb760b90e35989aeebdc1c85f8dba41d8f778e38b9e7208de76bc8566"},
-    KnownBuild{GameId::TribesOfTheEast, L"Steam", L"3.1", "07b44a30dba8d9039ffa21b00fc9cecb2a77fa9db003ca15383314220b442d25"},
+    KnownBuild{GameId::Base, L"GOG", L"1.6", "820786b0f85c62ca96a1a5b18d03d60185047ae8dab09ef6f0b299e3abcfba7c", L"BASE16_RECIPE"},
+    KnownBuild{GameId::HammersOfFate, L"GOG", L"2.1", "c15cc3c68a5bd1f3111d7d2fda7ef7607dbe96d1aedadaf463b50cbe41b40730", L"HOF21_RECIPE"},
+    KnownBuild{GameId::TribesOfTheEast, L"GOG", L"3.1", "3eb6fce81071f48631360202d81d41c67b09d8b1807105b1f22c402e15d16268", L"TOE31_RECIPE"},
+    KnownBuild{GameId::Base, L"GOG", L"1.6 (2007 exe)", "2b4e8bd32bd929e8caf1d53f74bc4aa6be56c362080549b9dc675d4e88289950", L"BASE16_LEGACY_RECIPE"},
+    KnownBuild{GameId::HammersOfFate, L"GOG", L"2.1 (2007 exe)", "bad3b0c010b9d85193811bdf8ffa2afab30b865ea924c480ff7aac78a1e73140", L"HOF21_RECIPE"},
+    KnownBuild{GameId::TribesOfTheEast, L"GOG", L"3.1 (2008 exe)", "6502a8c4cd0e03e9ce43b474bcb4a85acb8b8bf5050d56317e93c8f13fff50bd", L"TOE31_RECIPE"},
+    KnownBuild{GameId::Base, L"Steam", L"1.6", "40c15cd4efcb1e2225c8d95039cdba096f739c1503023a1aefd9ada7359043aa", L"BASE16_RECIPE"},
+    KnownBuild{GameId::HammersOfFate, L"Steam", L"2.1", "57f9bb7cb760b90e35989aeebdc1c85f8dba41d8f778e38b9e7208de76bc8566", L"HOF21_RECIPE"},
+    KnownBuild{GameId::TribesOfTheEast, L"Steam", L"3.1", "07b44a30dba8d9039ffa21b00fc9cecb2a77fa9db003ca15383314220b442d25", L"TOE31_RECIPE"},
 };
 
 struct StoreProduct {

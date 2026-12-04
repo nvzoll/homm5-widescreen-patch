@@ -12,8 +12,11 @@ struct Options {
 
 // Each returns false when the running exe is a different build.
 bool InstallBase16(const Image& image, const Options& options, std::string& log);
+bool InstallBase16Legacy(const Image& image, const Options& options, std::string& log);
 bool InstallHof21(const Image& image, const Options& options, std::string& log);
+bool InstallHof21Legacy(const Image& image, const Options& options, std::string& log);
 bool InstallToe31(const Image& image, const Options& options, std::string& log);
+bool InstallToe31Legacy(const Image& image, const Options& options, std::string& log);
 bool InstallMmh55(const Image& image, const Options& options, std::string& log);
 
 inline void InstallSkipFade(const Image& image, const std::array<uintptr_t, 2>& calls,

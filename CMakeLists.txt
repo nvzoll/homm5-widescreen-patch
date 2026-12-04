@@ -38,8 +38,13 @@ add_library(homm5-widescreen-hook SHARED
     src/hook/proxy.cpp
     src/hook/image.cpp
     src/hook/base16.cpp
+    src/hook/base16_legacy.cpp
+    src/hook/exe2007.cpp
+    src/hook/hof_engine.cpp
     src/hook/hof21.cpp
+    src/hook/hof21_legacy.cpp
     src/hook/toe31.cpp
+    src/hook/toe31_legacy.cpp
     src/hook/mmh55.cpp
     src/hook/own_pak.cpp
     src/hook/exports.def

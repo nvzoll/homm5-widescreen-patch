@@ -24,14 +24,8 @@ std::span<const uint8_t> Resource(const wchar_t* name) {
     return {static_cast<const uint8_t*>(LockResource(loaded)), SizeofResource(nullptr, resource)};
 }
 
-std::span<const uint8_t> EmbeddedRecipe(GameId game) {
-    switch (game) {
-        case GameId::Base: return Resource(L"BASE16_RECIPE");
-        case GameId::HammersOfFate: return Resource(L"HOF21_RECIPE");
-        case GameId::TribesOfTheEast: return Resource(L"TOE31_RECIPE");
-    }
-
-    return {};
+std::span<const uint8_t> EmbeddedRecipe(const Game& game) {
+    return game.build ? Resource(game.build->recipe) : std::span<const uint8_t>{};
 }
 
 std::filesystem::path IniPath(const Game& game) {
@@ -129,7 +123,7 @@ bool ReadFontsOption(const Game& game) {
 }
 
 bool InstallGamePak(const Game& game, bool fonts, bool skipIntro, bool keepSharedIntro, std::wstring& error) {
-    const auto recipe = EmbeddedRecipe(game.id);
+    const auto recipe = EmbeddedRecipe(game);
     if (recipe.empty()) {
         error = L"the embedded layout recipe is missing from this build.";
         return false;

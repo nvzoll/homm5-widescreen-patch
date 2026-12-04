@@ -12,6 +12,7 @@ struct KnownBuild {
     std::wstring_view store;
     std::wstring_view label;
     std::string_view sha256;
+    const wchar_t* recipe;
 };
 
 struct Game {

@@ -52,11 +52,11 @@ void Install(HMODULE self) {
     std::string log{};
     const wchar_t* build = L"unknown";
 
-    if (InstallBase16(image, options, log)) {
+    if (InstallBase16(image, options, log) || InstallBase16Legacy(image, options, log)) {
         build = L"base16";
-    } else if (InstallHof21(image, options, log)) {
+    } else if (InstallHof21(image, options, log) || InstallHof21Legacy(image, options, log)) {
         build = L"hof21";
-    } else if (InstallToe31(image, options, log)) {
+    } else if (InstallToe31(image, options, log) || InstallToe31Legacy(image, options, log)) {
         build = L"toe31";
     } else if (InstallMmh55(image, options, log)) {
         build = L"mmh55";

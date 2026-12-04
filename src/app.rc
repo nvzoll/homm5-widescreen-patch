@@ -48,6 +48,7 @@ BEGIN
 END
 
 BASE16_RECIPE RCDATA "data/recipes/base16.recipe"
+BASE16_LEGACY_RECIPE RCDATA "data/recipes/base16_legacy.recipe"
 HOF21_RECIPE RCDATA "data/recipes/hof21.recipe"
 TOE31_RECIPE RCDATA "data/recipes/toe31.recipe"
 BLANK_OGG RCDATA "data/blank.ogg"
