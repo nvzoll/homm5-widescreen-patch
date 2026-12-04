@@ -60,6 +60,7 @@ bool DeleteIfPresent(const std::filesystem::path& path, std::wstring& error) {
 constexpr uint64_t FNV_OFFSET_BASIS = 0xCBF29CE484222325ull;
 constexpr uint64_t FNV_PRIME = 0x100000001B3ull;
 constexpr size_t FINGERPRINT_SIZE = 16 + 1;
+constexpr size_t EXE_SHA256_SIZE = 64 + 1;
 
 void Mix(uint64_t& hash, const void* bytes, size_t size) {
     for (size_t i = 0; i < size; ++i) {
@@ -140,9 +141,11 @@ bool InstallGamePak(const Game& game, bool fonts, bool skipIntro, bool keepShare
     }
 
     const std::wstring ini = IniPath(game).wstring();
+    const std::wstring exeSha256(game.exeSha256.begin(), game.exeSha256.end());
 
     if (!WritePrivateProfileStringW(L"options", L"fonts", fonts ? L"1" : L"0", ini.c_str()) ||
-        !WritePrivateProfileStringW(L"pak", L"game_paks", GamePaksFingerprint(game).c_str(), ini.c_str())) {
+        !WritePrivateProfileStringW(L"pak", L"game_paks", GamePaksFingerprint(game).c_str(), ini.c_str()) ||
+        !WritePrivateProfileStringW(L"pak", L"exe", exeSha256.c_str(), ini.c_str())) {
         error = ini + L": cannot write";
         return false;
     }
@@ -161,9 +164,18 @@ bool GamePakComplete(const Game& game, bool skipIntro) {
 }
 
 bool GamePakOutdated(const Game& game) {
+    const std::wstring ini = IniPath(game).wstring();
     wchar_t stored[FINGERPRINT_SIZE]{};
-    GetPrivateProfileStringW(L"pak", L"game_paks", L"", stored, FINGERPRINT_SIZE, IniPath(game).c_str());
-    return GamePaksFingerprint(game) != stored;
+    GetPrivateProfileStringW(L"pak", L"game_paks", L"", stored, FINGERPRINT_SIZE, ini.c_str());
+
+    if (GamePaksFingerprint(game) != stored) {
+        return true;
+    }
+
+    wchar_t storedExe[EXE_SHA256_SIZE]{};
+    GetPrivateProfileStringW(L"pak", L"exe", L"", storedExe, EXE_SHA256_SIZE, ini.c_str());
+    const std::wstring exeSha256(game.exeSha256.begin(), game.exeSha256.end());
+    return storedExe[0] != L'\0' && exeSha256 != storedExe;
 }
 
 bool UninstallGamePak(const Game& game, bool keepSharedIntro, std::wstring& error) {
