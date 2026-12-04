@@ -11,6 +11,17 @@
 
 namespace hof_engine {
 
+struct ScreenStackAddresses {
+    uintptr_t interfaceList;
+    uintptr_t objectBaseType;
+    uintptr_t baseScreenType;
+    uintptr_t windowScreenVtable;
+    uintptr_t windowScreenSubVtable;
+    uintptr_t afterPlaceWindow;
+    uintptr_t afterPlaceScreen;
+    const char* runtimeDll;
+};
+
 struct EngineAddresses {
     uintptr_t screenW;
     uintptr_t screenH;
@@ -18,6 +29,7 @@ struct EngineAddresses {
     uintptr_t virtualH;
     uintptr_t perspectiveFromSize;
     uintptr_t arenaOfHolder;
+    ScreenStackAddresses screens;
 };
 
 struct WindowAddresses {

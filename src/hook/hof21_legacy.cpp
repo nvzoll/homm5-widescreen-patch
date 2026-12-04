@@ -15,7 +15,10 @@ constexpr IndirectCallBytes SET_WINDOW_POS_CALL_ORIGINAL = {0xFF, 0x15, 0x6C, 0x
 
 constexpr Exe2007Sites SITES = {
     .engine = {.screenW = 0xF24180, .screenH = 0xF24184, .virtualW = 0xF24178, .virtualH = 0xF2417C, .perspectiveFromSize = 0x9F3C00,
-               .arenaOfHolder = 0x762A00},
+               .arenaOfHolder = 0x762A00,
+               .screens = {.interfaceList = 0xF89AB4, .objectBaseType = 0xED47C0, .baseScreenType = 0xEDBCBC, .windowScreenVtable = 0xE1D108,
+                           .windowScreenSubVtable = 0xE1D084, .afterPlaceWindow = 0xBE1C30, .afterPlaceScreen = 0xA366D0,
+                           .runtimeDll = "MSVCR71.dll"}},
     .cursorGetWindowRectCalls = {0x7AD9DB, 0x7AD7EF},
     .getWindowRectCallOriginal = {0xFF, 0x15, 0x2C, 0xA4, 0xDB, 0x00},
     .vfsFactory = {0x7B1084, {0xE8, 0xE7, 0xA8, 0x17, 0x00}, 0x92B970, false, 0x92B2D0, "dataa1"},

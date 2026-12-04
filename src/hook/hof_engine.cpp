@@ -26,8 +26,22 @@ constexpr size_t SCREEN_DB_OFFSET = 0xC8;
 constexpr size_t VER_ALIGN_OFFSET = 0x94, HOR_ALIGN_OFFSET = 0x9C;
 enum Align { ALIGN_HIGH_END = 2, ALIGN_SCREEN = 3 };
 
+constexpr size_t BASE_SCREEN_WINDOW_OFFSET = 0x98;
+constexpr size_t WINDOW_SCREEN_SUB_OFFSET = 0xF8;
+constexpr size_t WINDOW_SUB_CHILDREN_OFFSET = 0x14;
+constexpr size_t PLACE_WINDOW_SLOT = 0x48 / sizeof(void*);
+
 using PerspectiveFromSize = void(__thiscall*)(void* camera, const float* size, float fovDegrees, float zNear, float zFar, const float* offset);
 using ArenaOfHolder = const uint8_t*(__thiscall*)(void* holder);
+using DynamicCast = void*(__cdecl*)(void* object, long vfDelta, void* sourceType, void* targetType, int isReference);
+using PlaceWindow = void(__thiscall*)(void* window, const float* rect);
+using AfterPlace = void(__thiscall*)(void* object);
+
+struct InterfaceNode {
+    InterfaceNode* next;
+    InterfaceNode* prev;
+    uint8_t* value;
+};
 
 const BOOL* g_windowed = nullptr;
 const HWND* g_mainHwnd = nullptr;
@@ -37,6 +51,58 @@ float* g_virtualW = nullptr;
 float* g_virtualH = nullptr;
 PerspectiveFromSize g_perspectiveFromSize = nullptr;
 ArenaOfHolder g_arenaOfHolder = nullptr;
+
+InterfaceNode* const* g_interfaceList = nullptr;
+void* g_objectBaseType = nullptr;
+void* g_baseScreenType = nullptr;
+uintptr_t g_windowScreenVtable = 0;
+uintptr_t g_windowScreenSubVtable = 0;
+AfterPlace g_afterPlaceWindow = nullptr;
+AfterPlace g_afterPlaceScreen = nullptr;
+DynamicCast g_dynamicCast = nullptr;
+
+uint8_t* WindowScreenSub(uint8_t* window) {
+    if (!window) {
+        return nullptr;
+    }
+
+    const uintptr_t vtable = *reinterpret_cast<const uintptr_t*>(window);
+
+    if (vtable == g_windowScreenSubVtable) {
+        return window;
+    }
+
+    return vtable == g_windowScreenVtable ? window + WINDOW_SCREEN_SUB_OFFSET : nullptr;
+}
+
+uint8_t* BaseScreenOf(uint8_t* object) {
+    const uint8_t* vbtable = *reinterpret_cast<uint8_t* const*>(object + sizeof(void*));
+    uint8_t* objectBase = object + sizeof(void*) + *reinterpret_cast<const int*>(vbtable + sizeof(int));
+    return static_cast<uint8_t*>(g_dynamicCast(objectBase, 0, g_objectBaseType, g_baseScreenType, 0));
+}
+
+void RepositionScreens() {
+    if (!g_interfaceList || !g_dynamicCast || !*g_interfaceList) {
+        return;
+    }
+
+    const InterfaceNode* sentinel = *g_interfaceList;
+
+    for (const InterfaceNode* node = sentinel->prev; node && node != sentinel; node = node->prev) {
+        uint8_t* screen = node->value ? BaseScreenOf(node->value) : nullptr;
+        uint8_t* sub = screen ? WindowScreenSub(*reinterpret_cast<uint8_t**>(screen + BASE_SCREEN_WINDOW_OFFSET)) : nullptr;
+        if (!sub) {
+            continue;
+        }
+
+        float rect[4]{};
+        PlaceRootRect(sub, rect);
+        const auto* vtable = *reinterpret_cast<void* const* const*>(sub);
+        reinterpret_cast<PlaceWindow>(vtable[PLACE_WINDOW_SLOT])(sub, rect);
+        g_afterPlaceWindow(sub + WINDOW_SUB_CHILDREN_OFFSET);
+        g_afterPlaceScreen(sub - WINDOW_SCREEN_SUB_OFFSET);
+    }
+}
 
 void PlaceAxis(float virtualSize, float designSize, int align, float& low, float& high) {
     if (align == ALIGN_SCREEN) {
@@ -66,6 +132,17 @@ void BindEngine(const Image& image, const EngineAddresses& addresses) {
     g_virtualH = image.At<float>(addresses.virtualH);
     g_perspectiveFromSize = reinterpret_cast<PerspectiveFromSize>(image.At<void>(addresses.perspectiveFromSize));
     g_arenaOfHolder = reinterpret_cast<ArenaOfHolder>(image.At<void>(addresses.arenaOfHolder));
+
+    const ScreenStackAddresses& screens = addresses.screens;
+    void* const* dynamicCast = image.ImportSlot(screens.runtimeDll, "__RTDynamicCast");
+    g_dynamicCast = dynamicCast ? reinterpret_cast<DynamicCast>(*dynamicCast) : nullptr;
+    g_interfaceList = image.At<InterfaceNode* const>(screens.interfaceList);
+    g_objectBaseType = image.At<void>(screens.objectBaseType);
+    g_baseScreenType = image.At<void>(screens.baseScreenType);
+    g_windowScreenVtable = reinterpret_cast<uintptr_t>(image.At<void>(screens.windowScreenVtable));
+    g_windowScreenSubVtable = reinterpret_cast<uintptr_t>(image.At<void>(screens.windowScreenSubVtable));
+    g_afterPlaceWindow = reinterpret_cast<AfterPlace>(image.At<void>(screens.afterPlaceWindow));
+    g_afterPlaceScreen = reinterpret_cast<AfterPlace>(image.At<void>(screens.afterPlaceScreen));
 }
 
 void BindWindow(const Image& image, const WindowAddresses& addresses) {
@@ -106,6 +183,7 @@ BOOL WINAPI ClientRectOnScreen(HWND hwnd, RECT* rect) {
 }
 
 void __stdcall SetScreenSize(int width, int height) {
+    const bool changed = *g_screenW != static_cast<float>(width) || *g_screenH != static_cast<float>(height);
     *g_screenW = static_cast<float>(width);
     *g_screenH = static_cast<float>(height);
 
@@ -118,6 +196,10 @@ void __stdcall SetScreenSize(int width, int height) {
     *g_virtualH = screen.height;
     g_designOriginX = (screen.width - DESIGN_WIDTH) * 0.5f;
     g_designOriginY = (screen.height - DESIGN_HEIGHT) * 0.5f;
+
+    if (changed) {
+        RepositionScreens();
+    }
 }
 
 float WidenedFov(float fovDegrees) {

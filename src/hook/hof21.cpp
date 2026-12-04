@@ -23,6 +23,8 @@ constexpr EngineAddresses ENGINE = {
     .virtualH = 0x10D4E28,
     .perspectiveFromSize = 0x9FFFA0,
     .arenaOfHolder = 0x7D65B0,
+    .screens = {.interfaceList = 0x114AB38, .objectBaseType = 0x10E90A8, .baseScreenType = 0x10EC25C, .windowScreenVtable = 0x10357CC,
+                .windowScreenSubVtable = 0x1035804, .afterPlaceWindow = 0xE47880, .afterPlaceScreen = 0xE7D750, .runtimeDll = "VCRUNTIME140.dll"},
 };
 
 constexpr uintptr_t SET_WINDOW_POS_CALL = 0x629041;

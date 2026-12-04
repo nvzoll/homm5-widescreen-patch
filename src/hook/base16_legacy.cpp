@@ -11,7 +11,10 @@ constexpr uint32_t SIZE_OF_IMAGE = 0xDF1000;
 
 constexpr Exe2007Sites SITES = {
     .engine = {.screenW = 0xF07D54, .screenH = 0xF07D58, .virtualW = 0xF07D4C, .virtualH = 0xF07D50, .perspectiveFromSize = 0x4ABC20,
-               .arenaOfHolder = 0x477F20},
+               .arenaOfHolder = 0x477F20,
+               .screens = {.interfaceList = 0xF71348, .objectBaseType = 0xF06A04, .baseScreenType = 0xF0EFAC, .windowScreenVtable = 0xE52840,
+                           .windowScreenSubVtable = 0xE527BC, .afterPlaceWindow = 0xA77250, .afterPlaceScreen = 0xAF8E10,
+                           .runtimeDll = "MSVCR71.dll"}},
     .cursorGetWindowRectCalls = {0x7C490B, 0x7C471F},
     .getWindowRectCallOriginal = {0xFF, 0x15, 0x30, 0x34, 0xDE, 0x00},
     .vfsFactory = {0xAF096E, {0xE8, 0x1D, 0x27, 0xF7, 0xFF}, 0xA63090, true, 0xA62700, "datals"},
