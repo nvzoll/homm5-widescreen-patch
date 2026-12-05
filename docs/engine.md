@@ -34,7 +34,7 @@
 ## xdb and UI data
 
 - UI is described by XML `.xdb` files under `UI/`. The type is in the file name, e.g. `MainMenu.(WindowScreen).xdb`. References look like `href="Foo.(WindowSimple).xdb#xpointer(/WindowSimple)"`.
-- **`types.xml` is a schema gate.** The DB loader silently drops fields that `types.xml` does not declare. ToE declares `HorAlign`/`VerAlign` on `WindowScreen` (enum `Align`, type id `37077649`, chunk ids 5/6) only in `a2p1-data.pak`'s `types.xml`. The base exe knows these fields, but base data never declares them, so adding them to screens alone does nothing.
+- **`types.xml` is a schema gate.** The DB loader silently drops fields that `types.xml` does not declare. ToE declares `HorAlign`/`VerAlign` on `WindowScreen` (enum `Align`, type id `37077649`, chunk ids 5/6) only in `a2p1-data.pak`'s `types.xml`. The 2025 base exe knows these fields, but base data never declares them, so adding them to screens alone does nothing. The 2007 base exe and HoF don't know them at all.
 - **Placement override flag.** In `<Placement>` fields (`Position`, `Size`, `VerAllign`, `HorAllign`, margins) each value is a `<First>`/`<Second>` pair, and `<Second>` means "field is set". With `<Second>false</Second>` the engine ignores `<First>` and falls back to the shared xdb or the default. Changing an anchor needs `<Second>true</Second>` too.
 - Placement anchors: `EPA_LOW_END`, `EPA_HIGH_END`, `EPA_MARGIN` (stretch), `ERA_CENTER`. With `ERA_CENTER` the x/y position is the offset of the window's center from the parent's center. With `EPA_HIGH_END` it is the offset from the right/bottom edge.
 - Root-screen alignment enum `Align` (ToE): 0 `ALIGN_LOW_END`, 1 `ALIGN_CENTER`, 2 `ALIGN_HIGN_END` (sic), 3 `ALIGN_SCREEN`. The child-placement switch uses the same numbering 0..3.
@@ -45,6 +45,8 @@
 - Game options are items in `uiconsts`: `full_screen` (`gfx_fullscreen`) exists in all three games but is `<Hide>true</Hide>` in base/HoF.
 
 ## Virtual screen
+
+"Base" in this section and the next means the 2025 base exe. The 2007 base exe behaves like HoF (see [README -> 2025 and pre-2025 exes](README.md#2025-and-pre-2025-exes)).
 
 - UI coordinates live in a virtual screen mapped onto the backbuffer. Design size is 1024x768.
 - In base and ToE a setter logs `Screen resolution changed: aspect = ..., virtual screen resolution = ...` (a good string to search for) and then runs the console command `reposition_interfaces`. It runs only on a resolution change, not every frame.

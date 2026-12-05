@@ -13,16 +13,25 @@ Knowledge needed to reproduce or extend the patch (with coding agents in mind).
 
 ## Supported builds
 
-| Game | Exe | PE TimeDateStamp | SizeOfImage (GOG) |
-|---|---|---|---|
-| Heroes V 1.6 | `bin\H5_Game.exe` | `6847E45E` | `F83000` |
-| Hammers of Fate 2.1 | `bina1\H5_Game.exe` | `6847E484` | `F62000` |
-| Tribes of the East 3.1 | `bin\H5_Game.exe` | `6841A475` | `F05000` |
-| Heroes 5.5 mod | `bin\MMH55.exe` | `4EA07667` (2011 Ubisoft 3.1 build) | `DE9000` |
+| Game | Exe | Build | PE TimeDateStamp | SizeOfImage (GOG) | Stores |
+|---|---|---|---|---|---|
+| Heroes V 1.6 | `bin\H5_Game.exe` | 2025 | `6847E45E` | `F83000` | GOG, Steam |
+| Heroes V 1.6 | `bin\H5_Game.exe` | 2007 | `4706F9E4` | `DF1000` | GOG |
+| Hammers of Fate 2.1 | `bina1\H5_Game.exe` | 2025 | `6847E484` | `F62000` | GOG, Steam |
+| Hammers of Fate 2.1 | `bina1\H5_Game.exe` | 2007 | `46E7DECC` | `D92000` | GOG |
+| Tribes of the East 3.1 | `bin\H5_Game.exe` | 2025 | `6841A475` | `F05000` | GOG, Steam |
+| Tribes of the East 3.1 | `bin\H5_Game.exe` | 2008 | `48469F9F` | `DD9000` | GOG |
+| Heroes 5.5 mod | `bin\MMH55.exe` | 2011 Ubisoft 3.1 build | `4EA07667` | `DE9000` | on either store's ToE |
 
-The GOG exes are 2025 rebuilds with ASLR on, so every patch must be rebased at runtime, including 32-bit absolute operands inside instructions.
+Steam exes are the 2025 GOG builds wrapped in SteamStub 3.1. Decrypted code is byte-identical to GOG, so every 2025 patch applies to both stores.
 
-Steam exes are the GOG builds wrapped in SteamStub 3.1. Decrypted code is byte-identical to GOG, so every patch applies to both stores.
+## 2025 and pre-2025 exes
+
+- In July 2025 Ubisoft rebuilt the exes of all three games. Steam and the GOG "v3 GOG" installers ship them. Older GOG installers (2015, "2.1"/"3.1" from 2018, "2.1 v2"/"3.1 v2" from 2019) ship the original 2007 (base, HoF) and 2008 (ToE) exes. GOG Galaxy can roll an installed product back to them: untick auto-update first, then the version list appears. Steam offers only the 2025 exes.
+- Between the GOG v2 and v3 installers only the exes differ; every pak is byte-identical. Fonts and the HoF and ToE recipes are shared by both exes of a game. Base needs its own recipe per exe (see below), so the patcher picks the recipe by the exe hash (`KnownBuild::recipe` in `src/games.cpp`).
+- The 2025 exes are relinked with ASLR on, so every patch is rebased at runtime, including 32-bit absolute operands inside instructions. The pre-2025 exes are a different link (VS .NET 2003, MSVCR71, x87 float code, no ASLR), so every hook site needs its own address and original bytes.
+- **Engine generation.** The 2025 base exe was rebuilt from ToE-era code: it has ToE's `HorAlign`/`VerAlign`, `reposition_interfaces`, a client-rect cursor and FOV widening for 3D UI scenes. The 2007 base exe has none of these. It is HoF's engine generation, so it gets HoF's hook set ([exe-patches.md -> Pre-2025 exes](exe-patches.md#pre-2025-exes)) and a HoF-style recipe ([layout-recipes.md -> 2007 exe](layout-recipes.md#2007-exe)). Both HoF exes are that generation. The 2008 ToE exe does widescreen natively, like the 2025 one.
+- Code: `src/hook/hof_engine.*` holds the callbacks and state shared by HoF 2025, HoF 2007 and base 2007. `src/hook/exe2007.*` installs both 2007 exes from per-exe site tables (`hof21_legacy.cpp`, `base16_legacy.cpp`). Their UI-cluster edit tables (`*_legacy_edits.inc`) are generated from the exe by `tools/gen_exe2007_edits.py`.
 
 Folders each game reads:
 

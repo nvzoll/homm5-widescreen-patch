@@ -73,6 +73,18 @@ If installed games are in Chinese, font fix option is unavailable during install
 
 If you want to switch the language in installed game, uninstall the mod first.
 
+## List of supported exe files
+
+| Game | Build year | Stores | Alias |
+|---|---|---|---|
+| Heroes of Might and Magic V 1.6 | 2025 | GOG, Steam | GOG v3 |
+| Heroes of Might and Magic V 1.6 | 2007 | GOG | GOG v2 and previous versions |
+| Hammers of Fate 2.1 | 2025 | GOG, Steam | GOG v3 |
+| Hammers of Fate 2.1 | 2007 | GOG | GOG v2 and previous versions |
+| Tribes of the East 3.1 | 2025 | GOG, Steam | GOG v3 |
+| Tribes of the East 3.1 | 2008 | GOG | GOG v2 and previous versions |
+| Heroes 5.5 (MMH55.exe) | 2011 | ModDB | - |
+
 ## Building
 
 Visual Studio 2022 (C++ desktop workload), CMake 3.24+, 32-bit target:

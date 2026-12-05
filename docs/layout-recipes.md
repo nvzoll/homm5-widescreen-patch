@@ -38,6 +38,15 @@ Sources: base `datals\p6-data` (2), `datals\p5-data` (1), `data\p3c-data` (0), `
 6. **Texts** for the "stay active" option: `UI/Consts/GameOptions/VideoAlwaysActive/{Name,Tooltip}.txt` from ToE `a2p1-texts`. They are English in every language.
 7. **Town building name** (`UI/TownScreen/BuildingDesc.(WindowStaticText).xdb`): `<x>271</x>` -> `<x>15</x>` and `HorAllign` `EPA_LOW_END`/`false` -> `ERA_CENTER`/`true`. Because of the [override flag](engine.md#xdb-and-ui-data), changing only `<First>` moved the box to the left edge instead. ToE gets this fix too: its single-entry recipe.
 
+### 2007 exe
+
+The 2007 base exe can't read `HorAlign`/`VerAlign` either. Its root-rect hook is HoF's (see [exe-patches.md -> Pre-2025 exes](exe-patches.md#pre-2025-exes)). Its recipe (`src/data/recipes/base16_legacy.recipe`) is the base output above with two changes:
+
+- Each screen's `HorAlign`/`VerAlign` lines move onto its root `<Placement>` with HoF's mapping (see [HoF 2.1](#hof-21), step 1).
+- `types.xml` is left alone (step 3 is dropped).
+
+Everything else (re-anchoring, letterbox bars, options, texts, town building name) is the same. HoF and ToE use one recipe for both of their exes.
+
 ## HoF 2.1
 
 Sources: HoF `dataa1\a1p1-data` (3), `dataa1\a1-data` (2), `data\p3c-data` (0), `data\data` (0). Same candidate filter as base.

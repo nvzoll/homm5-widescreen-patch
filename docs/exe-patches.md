@@ -12,7 +12,9 @@ Proxy `dinput8.dll` next to `H5_Game.exe` forwards the DirectInput exports to th
 
 Patch primitives: a call or jump to DLL code NOP-padded to the original instruction length, plain NOPs, and tables of single-instruction edits (original bytes, patched bytes, position of a rebased absolute operand). Use the exe's relocation table to find which bytes of an instruction are absolute addresses.
 
-## Heroes V 1.6 (base)
+## Heroes V 1.6 (base, 2025 exe)
+
+The 2007 base exe is HoF's engine generation and is patched like HoF, see [Pre-2025 exes](#pre-2025-exes).
 
 ### Widescreen virtual screen
 
@@ -28,6 +30,8 @@ Patch primitives: a call or jump to DLL code NOP-padded to the original instruct
 ## Hammers of Fate 2.1
 
 HoF needs more - its UI layer does not have the virtual-screen and screen-alignment code paths that base and ToE have.
+
+Sections 1-8 describe the 2025 exe. The 2007 exe gets the same fixes at its own sites, see [Pre-2025 exes](#pre-2025-exes).
 
 ### 1. Window frame
 
@@ -91,7 +95,7 @@ HoF needs more - its UI layer does not have the virtual-screen and screen-alignm
 
 ## Tribes of the East 3.1
 
-Widescreen is native. Only the optional fade NOPs. The own pak needs no hook: it sits in `data\` and wins by entry date.
+Widescreen is native. Only the optional fade NOPs. The own pak needs no hook: it sits in `data\` and wins by entry date. The 2008 exe is handled the same way, at its own two call sites.
 
 ## Heroes 5.5 (`MMH55.exe`, `MMH55_64.exe`)
 
@@ -99,6 +103,21 @@ Widescreen is native. Only the optional fade NOPs. The own pak needs no hook: it
 - `MMH55_64.exe` is the same file with the large-address-aware flag set.
 - Only the fade NOPs, at this build's own two call sites.
 - 5.5's own widescreen/windowed/borderless features are runtime patches from `55.dll`. This patch touches no window, D3D or cursor code on ToE, so the two don't collide.
+
+## Pre-2025 exes
+
+Base 1.6 (2007) and HoF 2.1 (2007) share one installer (`exe2007.cpp`) driven by per-exe site tables. Both get HoF's fixes 2-8. Differences from the 2025 HoF exe:
+
+- **Window frame**: only HoF 2007 needs it, base frames its window itself. Both need the cursor fix, because both cursors map through `GetWindowRect`.
+- **Virtual screen**: the screen-size setter is x87 code (`fild`/`fstp`, `ret 8`) and gets the same jump. The cluster edits are x87 too: `fmul [1/1024]` -> `fdiv [virtual_w]`, `fmul [1/768]` -> `fdiv [virtual_h]`, operands `[1024]`/`[768]` -> `[virtual_w]`/`[virtual_h]`. `tools/gen_exe2007_edits.py` finds them, checks the number of references to each constant and every original byte, and writes the edit tables (cluster, font jump, minimap).
+- **Font y-scale**: the same conditional-jump NOP. Base 2007 has HoF's glyph scaler.
+- **Root rect**: the same 32 bytes, but the window is in `esi` and the next instruction is `call [edx+0x48]`, so the stub keeps `eax`, `ecx` and `edx`.
+- **Minimap**: the same retargeting. Where the code loads the DB pointer and then reads the position through it, that load becomes a `lea` that points the same reads at the laid-out position fields.
+- **Spellbook hit test**: the design-rect test is a call to a rect-contains helper instead of two inline cursor loads. The DLL wraps that call and passes the cursor minus the design-box origin.
+- **Town camera**: same site shape, but the camera and the arena holder are in other registers.
+- **Puzzle map**: there is no distance load to hook. The instruction that stores the fixed camera distance is replaced by a stub that stores it and widens it in place.
+- **Own pak**: base 2007's VFS factory takes one stack argument like base 2025. HoF 2007's takes register arguments only, like HoF 2025.
+- **Fade**: two calls NOPed, at each exe's own sites.
 
 ## Own pak (base / HoF)
 
