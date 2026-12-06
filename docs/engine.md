@@ -53,7 +53,7 @@
 - ToE rule: `a = W/H`; if `a <= 4/3`: vW = 1024, vH = int(1024/a + 0.99); else vH = 768, vW = int(768*a + 0.99).
 - Base copies the design size into the virtual size, so the UI always stretches. The 14 coordinate-conversion functions after the setter are identical to ToE apart from addresses.
 - HoF has the same conversion cluster, but it reads float constants 1024, 768 and 1/1024 from `.rdata` instead of virtual globals. Its virtual-size getter reads a pair of globals that hold 1024/768 and are never written. Code outside the UI layer also reads that getter, e.g. the spellbook's 3D camera (see [exe-patches.md -> Spellbook](exe-patches.md#6-spellbook)). **The constants are shared with non-UI code**, so redirect operands inside the cluster and never patch the constants.
-- HoF has no `reposition_interfaces` and no screen-level `HorAlign`. Every root screen gets a hard-coded rect (0, 0, 1024, 768).
+- HoF has no `reposition_interfaces` and no screen-level `HorAlign`. Every root screen gets a hard-coded rect (0, 0, 1024, 768). The DLL replaces both ([exe-patches.md -> Root-screen alignment](exe-patches.md#4-root-screen-alignment), [Resolution change](exe-patches.md#9-resolution-change)).
 
 ## ToE-only features the base exe lacks
 

@@ -31,7 +31,7 @@ The 2007 base exe is HoF's engine generation and is patched like HoF, see [Pre-2
 
 HoF needs more - its UI layer does not have the virtual-screen and screen-alignment code paths that base and ToE have.
 
-Sections 1-8 describe the 2025 exe. The 2007 exe gets the same fixes at its own sites, see [Pre-2025 exes](#pre-2025-exes).
+Sections 1-9 describe the 2025 exe. The 2007 exe gets the same fixes at its own sites, see [Pre-2025 exes](#pre-2025-exes).
 
 ### 1. Window frame
 
@@ -88,6 +88,12 @@ Sections 1-8 describe the 2025 exe. The 2007 exe gets the same fixes at its own 
 - The puzzle map (`IPuzzleMapViewer` of `NUI::CAdventureScreen`) sets a fixed camera. Base 1.6 and ToE pass its distance through their FOV-widening function, so the camera pulls back on wide screens (slightly less than exact 4:3 framing). HoF passes the distance unchanged.
 - The DLL applies the same widening to the distance, so HoF matches base 1.6.
 
+### 9. Resolution change
+
+- HoF lays out a root screen only when it creates it. After a resolution change in Options, open screens keep the rects of the old virtual size. Base 2025 and ToE run `reposition_interfaces` for this; HoF has no such pass.
+- When the screen-size setter (section 3) gets a new size, the DLL walks the interface list like base's `reposition_interfaces`: each entry is cast to `NUI::CBaseScreen` with the exe's own `__RTDynamicCast`. A `CWindowScreen` root gets a new rect from the root-rect rule (section 4) through its place virtual, followed by the two calls the root layout makes after placing.
+- Loaded saves are a separate case: they restore UI copies with their saved rects (see [engine.md -> xdb and UI data](engine.md#xdb-and-ui-data)).
+
 ### Own pak and fade
 
 - Own pak: HoF's VFS factory takes register arguments only; folder `dataa1`.
@@ -106,7 +112,7 @@ Widescreen is native. Only the optional fade NOPs. The own pak needs no hook: it
 
 ## Pre-2025 exes
 
-Base 1.6 (2007) and HoF 2.1 (2007) share one installer (`exe2007.cpp`) driven by per-exe site tables. Both get HoF's fixes 2-8. Differences from the 2025 HoF exe:
+Base 1.6 (2007) and HoF 2.1 (2007) share one installer (`exe2007.cpp`) driven by per-exe site tables. Both get HoF's fixes 2-9. Differences from the 2025 HoF exe:
 
 - **Window frame**: only HoF 2007 needs it, base frames its window itself. Both need the cursor fix, because both cursors map through `GetWindowRect`.
 - **Virtual screen**: the screen-size setter is x87 code (`fild`/`fstp`, `ret 8`) and gets the same jump. The cluster edits are x87 too: `fmul [1/1024]` -> `fdiv [virtual_w]`, `fmul [1/768]` -> `fdiv [virtual_h]`, operands `[1024]`/`[768]` -> `[virtual_w]`/`[virtual_h]`. `tools/gen_exe2007_edits.py` finds them, checks the number of references to each constant and every original byte, and writes the edit tables (cluster, font jump, minimap).
