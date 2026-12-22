@@ -4,7 +4,7 @@ Proxy `dinput8.dll` next to `H5_Game.exe` forwards the DirectInput exports to th
 
 ## Safety model
 
-1. **Build gate**: PE `TimeDateStamp` + `SizeOfImage` must match a known build. For SteamStub exes, `SizeOfImage` is first unwrapped (see Steam below). Unknown build -> nothing patched, log `unknown build`.
+1. **Build gate**: PE `TimeDateStamp` + `SizeOfImage` must match a known build. For Steam and Ubisoft Connect exes, `SizeOfImage` is first unwrapped (see the sections below). Unknown build -> nothing patched, log `unknown build`.
 2. **Byte check**: every site is compared against its expected original bytes, with 32-bit absolute operands rebased for ASLR, before anything is written. On mismatch that feature is skipped and logged (`unexpected bytes, skipped`).
 3. **Dependencies**: base/HoF widescreen needs the own pak (layout data). Without the pak, widescreen is skipped and the HoF frame and cursor fixes still apply.
 4. Log: `homm5-widescreen.log` next to the exe, or `%LOCALAPPDATA%\homm5-widescreen\homm5-widescreen-<build>.log` when the game folder is read-only (the exes are `asInvoker`, so there is no VirtualStore redirection).
@@ -140,7 +140,17 @@ Base 1.6 (2007) and HoF 2.1 (2007) share one installer (`exe2007.cpp`) driven by
 - The stub restores the full code (stolen bytes included). A runtime dump matched the GOG `.text` plus relocations with 0 differing bytes.
 - Steam app ids: base = 15170, HoF = 15380 (HoF installs `bin\H5_Game.exe` => base 1.6 exe whose stub hands off to app 15170; not a runnable base install), ToE = 15370. Steam HoF launches `bina1\testapp.exe`, a byte-identical copy of `bina1\H5_Game.exe`, so the same `dinput8.dll` covers it. No VAC on any of them.
 
+## Ubisoft Connect
+
+- The Ubisoft Connect exes are the 2025 GOG builds plus one trailing section, `.nidata`, which imports `uplay32.dll!Test`. They have the same timestamp, every original section is byte-identical to GOG, and nothing is encrypted. The files are signed, so their SHA-256 differs from GOG.
+- Unwrapped SizeOfImage = the `.nidata` section's VirtualAddress (= the GOG value). The patches install in `DllMain` as on GOG; no deferral is needed.
+- `uplay32.dll` starts the Ubisoft Connect API and hooks code at runtime. In the loader test it was replaced by an empty stub, so the test does not show whether its hooks touch our sites.
+- Install records: `HKLM\SOFTWARE\Ubisoft\Launcher\Installs\<id>` (32-bit view), value `InstallDir` with forward slashes and a trailing slash. Base = 87, with HoF as part of the same product in `bina1\` (started through `hof_launcher.exe`); ToE = 147. The game's own `Ubisoft\Heroes of Might and Magic V\European\InstallPath` is not reliable: it pointed to the 1.5 copy until the update ran, and the HoF key can point to another store's install.
+- Install flow: the launcher first installs a 1.5 InstallShield copy into `Program Files (x86)\Ubisoft\Heroes of Might and Magic V\`, then its Update downloads 1.6 into `Ubisoft Game Launcher\games\Heroes of Might and Magic V\`. The 1.5 copy stays behind and is ignored.
+- Language paks are downloaded to `support\inst\data\<language>\` and copied into place by a one-time step (`support\inst\cp_manual.bat`, which calls `install_hof.bat`) right before the first Play. HoF added after that step lacks `dataa1\texts.pak`, `p3-texts.pak`, `a1-texts.pak`, `a1p1-texts.pak` and `a1-sound.pak`, and Verify does not notice. The patcher refuses HoF while any of them is missing (`MissingGameFiles` in `src/games.cpp`).
+
 ## Not supported
 
 - **Dark Messiah mod** (`binDM\H5_Game.exe`, shipped with ToE). It is a separate build whose UI stretches, unlike ToE 3.1. Support would need its own hook sites. Presumably it's an early in development demo built from code older than release ToE.
 - **Retail DVD builds**: expecting per-region DRM (StarForce, SecuROM). Code virtualization can make individual sites unportable.
+- **Base 1.5** (the copy Ubisoft Connect leaves in `Program Files (x86)\Ubisoft\`, built 2007-08-28). No DRM section was found, but it is another link with its own sites, and the launcher runs the 1.6 copy anyway.

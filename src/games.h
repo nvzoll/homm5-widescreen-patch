@@ -29,4 +29,5 @@ struct Game {
 std::wstring_view GameName(GameId id);
 bool SupportsReadableFonts(const Game& game);
 bool IsSupported(const Game& game);
+std::vector<std::wstring> MissingGameFiles(const Game& game);
 std::vector<Game> DetectGames();

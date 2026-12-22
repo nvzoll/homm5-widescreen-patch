@@ -20,6 +20,10 @@ std::vector<uint8_t> Rebased(std::span<const uint8_t> bytes, std::span<const siz
     return result;
 }
 
+bool HasName(const IMAGE_SECTION_HEADER& section, const char (&name)[IMAGE_SIZEOF_SHORT_NAME + 1]) {
+    return std::memcmp(section.Name, name, IMAGE_SIZEOF_SHORT_NAME) == 0;
+}
+
 std::span<const size_t> AbsOffsets(const ByteEdit& edit, const size_t& storage) {
     return {&storage, edit.absOffset >= 0 ? 1u : 0u};
 }
@@ -31,7 +35,7 @@ Image::Image() : base_(reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr))) {
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(base_ + dos->e_lfanew);
     timestamp_ = nt->FileHeader.TimeDateStamp;
     unwrappedSizeOfImage_ = nt->OptionalHeader.SizeOfImage;
-    steamStub_ = false;
+    store_ = Store::Gog;
     const WORD count = nt->FileHeader.NumberOfSections;
     if (count == 0) {
         return;
@@ -39,10 +43,25 @@ Image::Image() : base_(reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr))) {
 
     const IMAGE_SECTION_HEADER& last = IMAGE_FIRST_SECTION(nt)[count - 1];
 
-    if (std::memcmp(last.Name, ".bind\0\0\0", IMAGE_SIZEOF_SHORT_NAME) == 0) {
-        steamStub_ = true;
-        unwrappedSizeOfImage_ = last.VirtualAddress;
+    if (HasName(last, ".bind\0\0\0")) {
+        store_ = Store::Steam;
+    } else if (HasName(last, ".nidata\0")) {
+        store_ = Store::UbisoftConnect;
+    } else {
+        return;
     }
+
+    unwrappedSizeOfImage_ = last.VirtualAddress;
+}
+
+const char* Image::store() const {
+    switch (store_) {
+        case Store::Gog: return "GOG";
+        case Store::Steam: return "Steam";
+        case Store::UbisoftConnect: return "Ubisoft Connect";
+    }
+
+    return "?";
 }
 
 void** Image::ImportSlot(const char* dll, const char* function) const {

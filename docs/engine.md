@@ -74,6 +74,7 @@ Base/HoF data cannot enable these; they would need exe work.
 
 - Real profiles live in `Documents\My Games\<window title>\Profiles\` (`SHGetFolderPath(CSIDL_PERSONAL)`, fallback `Profiles\`). `profiles\default_profile\` in the game folder holds only templates copied on first profile creation.
 - Base: `My Games\Heroes of Might and Magic V\Profiles\<name>\user.cfg`. HoF: `...\Hammers of Fate\Profiles\<name>\user_a1.cfg`.
+- The folder names come from text paks: `UI/appTitle.txt` (in `texts.pak` and `p3-texts.pak`) and, for HoF, `UI/VERSION_NAME.txt` (in `a1-texts.pak` and `a1p1-texts.pak`). Without those paks the game doesn't find the profile and starts with default settings.
 - Startup runs `..\Profiles\autoexec.cfg`. Its last line is the console command `mainmenu`.
 - Heroes 5.5 writes into ToE's own profile. Its `Saves\Campaign.sav` crashes vanilla ToE 3.1 when a campaign mission starts (the campaign name getter returns null). A new profile fixes it. Check profile history before treating a ToE crash as a patch bug.
 

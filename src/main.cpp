@@ -58,7 +58,17 @@ bool IsOurs(HookState state) {
 }
 
 bool IsPatchable(const Game& game) {
-    return IsSupported(game) && QueryHook(game) != HookState::Foreign;
+    return IsSupported(game) && QueryHook(game) != HookState::Foreign && MissingGameFiles(game).empty();
+}
+
+std::wstring JoinedMissingFiles(const Game& game) {
+    std::wstring text{};
+
+    for (const std::wstring& file : MissingGameFiles(game)) {
+        text += (text.empty() ? L"" : L", ") + file;
+    }
+
+    return text;
 }
 
 bool IntroUsedByOtherGame(const Game& game) {
@@ -76,6 +86,10 @@ bool IntroUsedByOtherGame(const Game& game) {
 std::wstring PatchStatus(const Game& game) {
     if (!game.build) {
         return IsOurs(QueryHook(game)) ? L"unsupported, run Uninstall" : L"unsupported";
+    }
+
+    if (!MissingGameFiles(game).empty()) {
+        return L"game files missing";
     }
 
     switch (QueryHook(game)) {
@@ -138,11 +152,11 @@ void FillGameList(HWND dialog) {
     const UINT dpi = WindowDpi(dialog);
     const auto scaled = [dpi](int width) { return MulDiv(width, dpi, 96); };
     AddColumn(list, 0, L"Game", scaled(150));
-    AddColumn(list, 1, L"Store", scaled(50));
+    AddColumn(list, 1, L"Store", scaled(105));
     AddColumn(list, 2, L"Language", scaled(70));
     AddColumn(list, 3, L"Executable", scaled(170));
     AddColumn(list, 4, L"Patch", scaled(130));
-    AddColumn(list, 5, L"Folder", scaled(200));
+    AddColumn(list, 5, L"Folder", scaled(145));
 
     for (int row = 0; row < static_cast<int>(g_games.size()); ++row) {
         const Game& game = g_games[row];
@@ -257,6 +271,11 @@ void Install(HWND dialog, const std::vector<Game>& games, bool skipFade, bool fo
             continue;
         }
 
+        if (!MissingGameFiles(game).empty()) {
+            PostLog(dialog, name + L": skipped, incomplete game install, missing " + JoinedMissingFiles(game));
+            continue;
+        }
+
         const bool gameFonts = fonts && SupportsReadableFonts(game);
         if (fonts && !gameFonts) {
             PostLog(dialog, name + L": Readable fonts is not available for game language " + game.language);
@@ -305,6 +324,10 @@ void ReportGames(HWND dialog) {
         const std::wstring package = game.storeVersion.empty() ? L"" : L" package " + game.storeVersion;
         AppendLog(dialog, std::wstring(GameName(game.id)) + L" (" + game.store + package + L"): " + game.exe.wstring());
         AppendLog(dialog, L"  sha256 " + Widen(game.exeSha256) + L" - " + ExeStatus(game));
+
+        if (game.build && !MissingGameFiles(game).empty()) {
+            AppendLog(dialog, L"  incomplete game install, missing " + JoinedMissingFiles(game));
+        }
     }
 
     const std::vector<Game> selected = SelectedGames(dialog);

@@ -17,6 +17,8 @@
 - **The setter is not polled.** Writing the screen size at runtime does nothing until a resolution change.
 - **Pak resolution must match the engine exactly**, including the NTFS name order of the `data\*.pak` scan and the -1/date rule. Otherwise you diff against the wrong source file.
 - **Profiles and 5.5.** Crashes after switching between Heroes 5.5 and vanilla ToE are most likely caused by 5.5's `Campaign.sav`.
+- **Crash in `granny2.dll` at `+0x1e10` after the intro.** `granny2.dll` has no ASLR and expects `0x50000000`. If something else sits there, it gets relocated and then writes to the unrelocated address of one of its own data objects. Seen on Ubisoft Connect: a launcher session started by its own installer passed a compatibility layer (`WRPMitigation` or `ElevateCreateProcess` load `AcLayers.dll`; `HIGHDPIAWARE` does not) and `AcLayers.dll` took that range. Restarting the launcher fixed it. Check the dump's module list before suspecting a patch.
+- **Profile or settings "reset" in HoF.** Usually missing `dataa1` text paks, not the patch (see [engine.md -> Profiles](engine.md#profiles)).
 
 ## Verification
 

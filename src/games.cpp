@@ -22,6 +22,9 @@ constexpr std::array KNOWN_BUILDS = {
     KnownBuild{GameId::Base, L"Steam", L"1.6", "40c15cd4efcb1e2225c8d95039cdba096f739c1503023a1aefd9ada7359043aa", L"BASE16_RECIPE"},
     KnownBuild{GameId::HammersOfFate, L"Steam", L"2.1", "57f9bb7cb760b90e35989aeebdc1c85f8dba41d8f778e38b9e7208de76bc8566", L"HOF21_RECIPE"},
     KnownBuild{GameId::TribesOfTheEast, L"Steam", L"3.1", "07b44a30dba8d9039ffa21b00fc9cecb2a77fa9db003ca15383314220b442d25", L"TOE31_RECIPE"},
+    KnownBuild{GameId::Base, L"Ubisoft Connect", L"1.6", "6c79d4227f88ce7aeb1e9df656af9e8b01862419503a53d22576a850c2e4b7ab", L"BASE16_RECIPE"},
+    KnownBuild{GameId::HammersOfFate, L"Ubisoft Connect", L"2.1", "2f00e913401f47fc7571584cc446446537489f9cfad1be077d26da27c69d3228", L"HOF21_RECIPE"},
+    KnownBuild{GameId::TribesOfTheEast, L"Ubisoft Connect", L"3.1", "2cf71720eab51cb2c2e110414c00ace0a31969e12c88e9de97ca1cc0286b60bf", L"TOE31_RECIPE"},
 };
 
 struct StoreProduct {
@@ -39,6 +42,15 @@ constexpr std::array STEAM_APPS = {
     StoreProduct{L"15170", {{{GameId::Base, L"bin\\H5_Game.exe"}, {}}}, 1},
     StoreProduct{L"15380", {{{GameId::HammersOfFate, L"bina1\\H5_Game.exe"}, {}}}, 1},
     StoreProduct{L"15370", {{{GameId::TribesOfTheEast, L"bin\\H5_Game.exe"}, {}}}, 1},
+};
+
+constexpr std::array UBISOFT_PRODUCTS = {
+    StoreProduct{L"87", {{{GameId::Base, L"bin\\H5_Game.exe"}, {GameId::HammersOfFate, L"bina1\\H5_Game.exe"}}}, 2},
+    StoreProduct{L"147", {{{GameId::TribesOfTheEast, L"bin\\H5_Game.exe"}, {}}}, 1},
+};
+
+constexpr std::array HOF_LANGUAGE_PAKS = {
+    L"dataa1\\texts.pak", L"dataa1\\p3-texts.pak", L"dataa1\\a1-texts.pak", L"dataa1\\a1p1-texts.pak", L"dataa1\\a1-sound.pak",
 };
 
 std::optional<std::wstring> ReadRegistryString(HKEY root, const std::wstring& subkey, const wchar_t* value) {
@@ -191,6 +203,24 @@ void DetectSteam(std::vector<Game>& games) {
     }
 }
 
+std::filesystem::path NormalizedFolder(const std::wstring& text) {
+    const auto folder = std::filesystem::path(text).lexically_normal();
+    return folder.has_filename() ? folder : folder.parent_path();
+}
+
+void DetectUbisoftConnect(std::vector<Game>& games) {
+    for (const auto& product : UBISOFT_PRODUCTS) {
+        const std::wstring key = std::wstring(L"SOFTWARE\\Ubisoft\\Launcher\\Installs\\") + product.id;
+        const auto path = ReadRegistryString(HKEY_LOCAL_MACHINE, key, L"InstallDir");
+        if (!path) {
+            continue;
+        }
+
+        const auto language = ReadRegistryString(HKEY_LOCAL_MACHINE, key, L"Language");
+        AddProductGames(product, L"Ubisoft Connect", L"", language.value_or(L""), NormalizedFolder(*path), games);
+    }
+}
+
 }  // namespace
 
 std::wstring_view GameName(GameId id) {
@@ -213,9 +243,27 @@ bool IsSupported(const Game& game) {
     return game.build != nullptr;
 }
 
+std::vector<std::wstring> MissingGameFiles(const Game& game) {
+    std::vector<std::wstring> missing{};
+    if (game.id != GameId::HammersOfFate) {
+        return missing;
+    }
+
+    for (const wchar_t* pak : HOF_LANGUAGE_PAKS) {
+        std::error_code ec{};
+
+        if (!std::filesystem::is_regular_file(game.root / pak, ec)) {
+            missing.emplace_back(pak);
+        }
+    }
+
+    return missing;
+}
+
 std::vector<Game> DetectGames() {
     std::vector<Game> games{};
     DetectGog(games);
     DetectSteam(games);
+    DetectUbisoftConnect(games);
     return games;
 }

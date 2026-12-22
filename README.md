@@ -6,6 +6,7 @@ Mod works with
 
 - [GOG version](https://www.gog.com/en/game/heroes_of_might_and_magic_5_bundle)
 - [Steam version](https://store.steampowered.com/bundle/5584/Heroes_of_Might_and_Magic_Collection)
+- [Ubisoft Connect version](https://www.ubisoft.com/en-us/games/heroes-of-might-and-magic-v) ([ToE](https://www.ubisoft.com/en-us/games/heroes-of-might-and-magic-v/dlcs/tribes-of-the-east))
 - [Heroes 5.5](https://www.moddb.com/mods/might-magic-heroes-55) mod installed on either of these two.
 
 
@@ -77,11 +78,11 @@ If you want to switch the language in installed game, uninstall the mod first.
 
 | Game | Build year | Stores | Alias |
 |---|---|---|---|
-| Heroes of Might and Magic V 1.6 | 2025 | GOG, Steam | GOG v3 |
+| Heroes of Might and Magic V 1.6 | 2025 | GOG, Steam, Ubisoft Connect | GOG v3 |
 | Heroes of Might and Magic V 1.6 | 2007 | GOG | GOG v2 and previous versions |
-| Hammers of Fate 2.1 | 2025 | GOG, Steam | GOG v3 |
+| Hammers of Fate 2.1 | 2025 | GOG, Steam, Ubisoft Connect | GOG v3 |
 | Hammers of Fate 2.1 | 2007 | GOG | GOG v2 and previous versions |
-| Tribes of the East 3.1 | 2025 | GOG, Steam | GOG v3 |
+| Tribes of the East 3.1 | 2025 | GOG, Steam, Ubisoft Connect | GOG v3 |
 | Tribes of the East 3.1 | 2008 | GOG | GOG v2 and previous versions |
 | Heroes 5.5 (MMH55.exe) | 2011 | ModDB | - |
 

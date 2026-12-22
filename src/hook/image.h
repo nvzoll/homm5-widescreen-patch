@@ -13,14 +13,16 @@ struct ByteEdit {
     int absOffset;
 };
 
+enum class Store { Gog, Steam, UbisoftConnect };
+
 class Image {
 public:
     Image();
 
     uint32_t timestamp() const { return timestamp_; }
     uint32_t unwrappedSizeOfImage() const { return unwrappedSizeOfImage_; }
-    bool steamStub() const { return steamStub_; }
-    const char* store() const { return steamStub_ ? "Steam" : "GOG"; }
+    bool steamStub() const { return store_ == Store::Steam; }
+    const char* store() const;
 
     bool IsBuild(uint32_t timestamp, uint32_t sizeOfImage) const {
         return timestamp_ == timestamp && unwrappedSizeOfImage_ == sizeOfImage;
@@ -47,5 +49,5 @@ private:
     uintptr_t base_;
     uint32_t timestamp_;
     uint32_t unwrappedSizeOfImage_;
-    bool steamStub_;
+    Store store_;
 };
